@@ -1,0 +1,426 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sistem Presensi Premium</title>
+
+<style>
+*{
+    box-sizing:border-box;
+    margin:0;
+    padding:0;
+}
+
+body{
+    font-family:'monospace',sans-serif;
+    min-height:100vh;
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    color:rgb(38, 42, 104);
+    overflow:hidden;
+    background:#f2fbff;
+}
+
+body{
+    font-family:'brush script mt',cursive;
+    min-height:100vh;
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    color:white;
+    overflow:hidden;
+    background:#0f2027;
+}
+
+/* PARTICLE CANVAS */
+canvas{
+    position:fixed;
+    top:0;
+    left:0;
+    z-index:-1;
+}
+
+/* CONTAINER */
+.container{
+    width:95%;
+    max-width:1000px;
+    padding:40px;
+    border-radius:30px;
+    background:rgba(255,255,255,0.08);
+    backdrop-filter:blur(25px);
+    border:1px solid rgba(255,255,255,0.15);
+    box-shadow:0 0 40px rgba(0,255,200,0.2),
+               0 30px 80px rgba(0,0,0,0.6);
+    text-align:center;
+}
+
+.toggle-theme{
+    position:absolute;
+    top:20px;
+    right:25px;
+    font-size:22px;
+    cursor:pointer;
+}
+
+/* HEADER */
+.top-logos{
+    display:flex;
+    justify-content:center;
+    gap:15px;
+    flex-wrap:wrap;
+    margin-bottom:15px;
+}
+
+.mini-logo{
+    width:50px;
+    height:50px;
+    object-fit:contain;
+    filter:drop-shadow(0 0 8px rgba(0,255,200,0.6));
+}
+
+h1{
+    font-size:clamp(24px,4vw,34px);
+    margin-top:10px;
+}
+
+.school{
+    font-size:clamp(16px,3vw,22px);
+    color:#00ffcc;
+    margin-bottom:30px;
+    text-shadow:0 0 15px #00ffcc;
+}
+
+/* DASHBOARD */
+.dashboard{
+    display:flex;
+    gap:30px;
+}
+
+.card{
+    flex:1;
+    padding:25px;
+    border-radius:25px;
+    background:rgba(255,255,255,0.06);
+    backdrop-filter:blur(20px);
+    border:1px solid rgba(255,255,255,0.1);
+    transition:.3s;
+}
+
+.card:hover{
+    transform:translateY(-5px);
+    box-shadow:0 0 25px rgba(0,255,200,0.4);
+}
+
+/* LEFT */
+.big-logo{
+    width:140px;
+    margin-bottom:15px;
+}
+
+.time{
+    font-size:clamp(22px,4vw,34px);
+    font-weight:bold;
+}
+
+.date{
+    font-size:clamp(14px,2.5vw,18px);
+    margin-top:5px;
+}
+
+input{
+    width:100%;
+    padding:12px;
+    border-radius:12px;
+    border:none;
+    margin-top:20px;
+    font-size:16px;
+    background:rgba(255,255,255,0.1);
+    color:white;
+    outline:none;
+    transition:.3s;
+}
+
+input:focus{
+    box-shadow:0 0 15px #00ffcc;
+}
+
+/* RIGHT */
+.student-photo{
+    width:120px;
+    height:120px;
+    border-radius:50%;
+    object-fit:cover;
+    border:3px solid #00ffcc;
+    box-shadow:0 0 20px #00ffcc;
+    margin-bottom:10px;
+}
+
+.name{
+    font-size:20px;
+    font-weight:bold;
+}
+
+.detail-item{
+    margin-top:8px;
+    font-size:14px;
+}
+
+.detail-item span{
+    color:#00ffcc;
+    font-weight:bold;
+}
+
+.status{
+    margin-top:10px;
+    font-weight:bold;
+}
+
+.success{
+    color:#00ffcc;
+    text-shadow:0 0 15px #00ffcc;
+}
+
+.error{
+    color:#ff4d4d;
+    text-shadow:0 0 15px #ff4d4d;
+}
+
+/* ANIMATION */
+.scan{
+    animation:scanAnim .4s ease-in-out;
+}
+
+@keyframes scanAnim{
+    from{transform:scale(.95);opacity:.6}
+    to{transform:scale(1);opacity:1}
+}
+
+/* RESPONSIVE */
+@media(max-width:768px){
+    body{
+        align-items:flex-start;
+        padding:20px 0;
+        overflow:auto;
+    }
+    .dashboard{
+        flex-direction:column;
+    }
+    .container{
+        padding:25px;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<canvas id="particles"></canvas>
+
+<div class="container">
+    <div class="toggle-theme" id="themeBtn">🌙</div>
+    <div class="top-logos">
+        <img src="assets/logo1.png" class="mini-logo">
+        <img src="assets/logo2.png" class="mini-logo">
+        <img src="assets/logo-sekolah.png" class="mini-logo">
+    </div>
+
+    <h1>Sistem Presensi Digital</h1>
+    <div class="school">SMK Syubbanul Wathon</div>
+
+    <div class="dashboard">
+
+        <div class="card">
+            <img src="assets/logo-sekolah.png" class="big-logo">
+            <div class="time" id="jam"></div>
+            <div class="date" id="tanggal"></div>
+            <input type="text" id="nisInput" placeholder="Scan / Masukkan NIS">
+        </div>
+
+       <div class="card" id="resultBox">
+            <img id="foto" class="student-photo">
+       <div class="name" id="nama"></div>
+
+       <div class="detail-item">NIS : <span id="detailNis">-</span></div>
+       <div class="detail-item">Kelas : <span id="detailKelas">-</span></div>
+       <div class="detail-item">Status : <span id="detailStatus">-</span></div>
+       <div class="detail-item">Waktu : <span id="detailWaktu">-</span></div>
+       <div class="detail-item">Lokasi : <span id="detailLokasi">-</span></div>
+    </div>
+
+    </div>
+</div>
+
+<audio id="scanSound" src="assets/scan.mp3"></audio>
+<audio id="successSound" src="assets/success1.mp3"></audio>
+<audio id="errorSound" src="assets/error.mp3"></audio>
+
+<script>
+document.addEventListener("DOMContentLoaded",()=>{
+
+/* THEME */
+const body=document.body;
+const btn=document.getElementById("themeBtn");
+
+if(localStorage.getItem("theme")==="light"){
+body.classList.add("light");
+btn.textContent="☀️";
+}
+
+btn.addEventListener("click",()=>{
+body.classList.toggle("light");
+if(body.classList.contains("light")){
+btn.textContent="☀️";
+localStorage.setItem("theme","light");
+}else{
+btn.textContent="🌙";
+localStorage.setItem("theme","dark");
+}
+});
+
+const siswa={
+"11":{nama:"Alsya Kanaya",kelas:"XII RPL 1",foto:"assets/siswa1.jpg"},
+"22":{nama:"Cika Okti",kelas:"XI RPL 2",foto:"assets/siswa2.jpg"},
+"33":{nama:"Izzatun Nisa",kelas:"X RPL 3",foto:"assets/siswa3.jpg"}
+};
+
+const detailNis=document.getElementById("detailNis");
+const detailKelas=document.getElementById("detailKelas");
+const detailStatus=document.getElementById("detailStatus");
+const detailWaktu=document.getElementById("detailWaktu");
+const detailLokasi=document.getElementById("detailLokasi");
+
+const jam=document.getElementById("jam");
+const tanggal=document.getElementById("tanggal");
+const nisInput=document.getElementById("nisInput");
+const box=document.getElementById("resultBox");
+const nama=document.getElementById("nama");
+const foto=document.getElementById("foto");
+
+
+const scanSound=document.getElementById("scanSound");
+const successSound=document.getElementById("successSound");
+const errorSound=document.getElementById("errorSound");
+
+/* JAM */
+function updateTime(){
+const now=new Date();
+jam.textContent=now.toLocaleTimeString("id-ID");
+tanggal.textContent=now.toLocaleDateString("id-ID",{weekday:"long",day:"numeric",month:"long",year:"numeric"});
+}
+setInterval(updateTime,1000);
+updateTime();
+
+function getLocation(){
+    if(navigator.geolocation){
+        navigator.geolocation.getCurrentPosition(position=>{
+            const lat=position.coords.latitude.toFixed(5);
+            const long=position.coords.longitude.toFixed(5);
+            detailLokasi.textContent=lat+", "+long;
+        },()=>{
+            detailLokasi.textContent="Lokasi tidak diizinkan";
+        });
+    }else{
+        detailLokasi.textContent="Geolocation tidak didukung";
+    }
+}
+
+/* PRESENSI */
+function cekPresensi(){
+
+    const nis = nisInput.value.trim();
+    if(!nis) return;
+
+    scanSound.play();
+    box.classList.add("scan");
+
+    setTimeout(()=>{
+
+        if(siswa[nis]){
+
+            const now = new Date();
+
+            nama.textContent = siswa[nis].nama;
+            foto.src = siswa[nis].foto;
+
+            detailNis.textContent = nis;
+            detailKelas.textContent = siswa[nis].kelas;
+            detailStatus.textContent = "HADIR";
+            detailWaktu.textContent = now.toLocaleTimeString("id-ID");
+
+            getLocation();
+            successSound.play();
+
+        }else{
+
+            nama.textContent = "NIS tidak ditemukan";
+            foto.removeAttribute("src");
+
+            detailNis.textContent = "-";
+            detailKelas.textContent = "-";
+            detailStatus.textContent = "GAGAL";
+            detailWaktu.textContent = "-";
+            detailLokasi.textContent = "-";
+
+            errorSound.play();
+        }
+
+        box.classList.remove("scan");
+        nisInput.value="";
+
+    },400);
+}
+
+/* ENTER KEY */
+nisInput.addEventListener("keydown",e=>{
+    if(e.key==="Enter"){
+        cekPresensi();
+    }
+});
+
+/* PARTICLES */
+const canvas=document.getElementById("particles");
+const ctx=canvas.getContext("2d");
+canvas.width=window.innerWidth;
+canvas.height=window.innerHeight;
+
+let particles=[];
+for(let i=0;i<80;i++){
+particles.push({
+x:Math.random()*canvas.width,
+y:Math.random()*canvas.height,
+r:Math.random()*2+1,
+dx:(Math.random()-.5)*.5,
+dy:(Math.random()-.5)*.5
+});
+}
+
+function animate(){
+ctx.clearRect(0,0,canvas.width,canvas.height);
+ctx.fillStyle="rgba(0,255,200,0.7)";
+particles.forEach(p=>{
+ctx.beginPath();
+ctx.arc(p.x,p.y,p.r,0,Math.PI*2);
+ctx.fill();
+
+p.x+=p.dx;
+p.y+=p.dy;
+
+if(p.x<0||p.x>canvas.width) p.dx*=-1;
+if(p.y<0||p.y>canvas.height) p.dy*=-1;
+});
+requestAnimationFrame(animate);
+}
+animate();
+
+window.addEventListener("resize",()=>{
+canvas.width=window.innerWidth;
+canvas.height=window.innerHeight;
+});
+
+});
+</script>
+
+</body>
+</html>
